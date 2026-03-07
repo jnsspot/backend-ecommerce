@@ -1,0 +1,19 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies first (cache layer)
+COPY package*.json ./
+RUN npm ci
+
+# Copy source
+COPY . .
+
+# Generate Prisma client (no real DB connection needed)
+ENV DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy
+RUN npx prisma generate
+
+EXPOSE 3000
+
+# Run with ts-node and path alias support
+CMD ["npx", "ts-node", "-r", "tsconfig-paths/register", "-r", "dotenv/config", "server.ts"]
