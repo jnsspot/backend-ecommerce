@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "crypto";
 import { UserModel } from "@/models/user.model";
 import { VerificationTokenModel } from "@/models/verificationToken.model";
 import { EmailService } from "@/services/email.service";
@@ -20,18 +20,33 @@ export class AuthService {
       throw new ConflictError("A user with this email already exists");
     }
 
+    // Validate tenant exists
+    const tenant = await prisma.tenant.findUnique({ where: { id: data.tenantId } });
+    if (!tenant) {
+      throw new NotFoundError("Tenant not found");
+    }
+
+    // Get default CUSTOMER role
+    const customerRole = await prisma.role.findUnique({ where: { name: "CUSTOMER" } });
+    if (!customerRole) {
+      throw new NotFoundError("Default customer role not configured");
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(data.password, 12);
 
     // Create user
     const user = await userModel.create({
+      tenant: { connect: { id: data.tenantId } },
+      role: { connect: { id: customerRole.id } },
       email: data.email,
-      password: hashedPassword,
-      name: data.name,
+      passwordHash: hashedPassword,
+      firstName: data.firstName,
+      lastName: data.lastName,
     });
 
     // Generate verification token
-    const token = uuidv4();
+    const token = randomUUID();
     const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
     await verificationTokenModel.create({
@@ -42,14 +57,15 @@ export class AuthService {
 
     // Send verification email
     await emailService.sendEmailVerification(
-      { email: user.email, name: user.name || "User" },
+      { email: user.email, name: `${user.firstName} ${user.lastName}` },
       token
     );
 
     return {
       id: user.id,
       email: user.email,
-      name: user.name,
+      firstName: user.firstName,
+      lastName: user.lastName,
       message: "Registration successful. Please verify your email.",
     };
   }
@@ -65,13 +81,13 @@ export class AuthService {
       throw new AuthError("Verification token has expired");
     }
 
-    // Update user emailVerified
+    // Update user isVerified
     const user = await userModel.findByEmail(verificationToken.identifier);
     if (!user) {
       throw new NotFoundError("User not found");
     }
 
-    await userModel.update(user.id, { emailVerified: new Date() });
+    await userModel.update(user.id, { isVerified: true });
 
     // Delete token
     await verificationTokenModel.delete(
@@ -89,7 +105,7 @@ export class AuthService {
       return { message: "If an account exists, a reset email has been sent" };
     }
 
-    const token = uuidv4();
+    const token = randomUUID();
     const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
     await verificationTokenModel.create({
@@ -99,7 +115,7 @@ export class AuthService {
     });
 
     await emailService.sendPasswordReset(
-      { email: user.email, name: user.name || "User" },
+      { email: user.email, name: `${user.firstName} ${user.lastName}` },
       token
     );
 
@@ -123,7 +139,7 @@ export class AuthService {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-    await userModel.update(user.id, { password: hashedPassword });
+    await userModel.update(user.id, { passwordHash: hashedPassword });
 
     // Delete token
     await verificationTokenModel.delete(
@@ -136,35 +152,42 @@ export class AuthService {
 
   async login(email: string, password: string) {
     const user = await userModel.findByEmail(email);
-    if (!user || !user.password) {
+    if (!user || !user.passwordHash) {
       throw new AuthError("Invalid email or password");
     }
 
-    const isValid = await bcrypt.compare(password, user.password);
+    const isValid = await bcrypt.compare(password, user.passwordHash);
     if (!isValid) {
       throw new AuthError("Invalid email or password");
     }
 
-    if (!user.isActive) {
+    if (user.status !== "ACTIVE") {
       throw new AuthError("Account is deactivated");
     }
 
-    if (!user.emailVerified) {
+    if (!user.isVerified) {
       throw new AuthError("Please verify your email before logging in");
     }
 
     const accessToken = signToken({
       userId: user.id,
+      tenantId: user.tenantId,
       email: user.email,
-      role: user.role,
-      sellerId: user.sellerId,
+      role: user.role.name,
     });
     const refreshToken = signRefreshToken({ userId: user.id });
 
     return {
       accessToken,
       refreshToken,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role.name,
+        tenantId: user.tenantId,
+      },
     };
   }
 
@@ -178,18 +201,18 @@ export class AuthService {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, email: true, role: true, sellerId: true, isActive: true },
+      include: { role: true },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || user.status !== "ACTIVE") {
       throw new AuthError("Account is deactivated");
     }
 
     const accessToken = signToken({
       userId: user.id,
+      tenantId: user.tenantId,
       email: user.email,
-      role: user.role,
-      sellerId: user.sellerId,
+      role: user.role.name,
     });
 
     return { accessToken };

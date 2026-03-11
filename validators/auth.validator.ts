@@ -9,7 +9,9 @@ export const registerSchema = z.object({
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
       "Password must contain uppercase, lowercase, and number"
     ),
-  name: z.string().min(2).max(100),
+  firstName: z.string().min(1, "First name is required").max(100),
+  lastName: z.string().min(1, "Last name is required").max(100),
+  tenantId: z.string().min(1, "Tenant ID is required"),
 });
 
 export const loginSchema = z.object({

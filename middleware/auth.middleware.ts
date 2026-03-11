@@ -20,23 +20,24 @@ export async function authMiddleware(req: Request): Promise<void> {
 
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      sellerId: true,
-      isActive: true,
-    },
+    include: { role: true },
   });
 
-  if (!user || !user.isActive) {
+  if (!user || user.status !== "ACTIVE") {
     throw new AuthError("Account is deactivated");
   }
 
-  (req as Request & { user: typeof user }).user = user;
+  req.user = {
+    id: user.id,
+    tenantId: user.tenantId,
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    role: user.role.name,
+    status: user.status,
+  };
 }
 
 export function getUser(req: Request) {
-  return (req as Request & { user: { id: string; email: string; name?: string | null; role: string; sellerId?: string | null; isActive: boolean } }).user;
+  return req.user!;
 }

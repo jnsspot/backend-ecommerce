@@ -7,23 +7,26 @@ export class UserModel {
   }
 
   findById(id: string) {
-    return prisma.user.findUnique({ where: { id } });
+    return prisma.user.findUnique({ where: { id }, include: { role: true } });
   }
 
   findByEmail(email: string) {
-    return prisma.user.findUnique({ where: { email } });
+    return prisma.user.findUnique({ where: { email }, include: { role: true } });
   }
 
   create(data: Prisma.UserCreateInput) {
-    return prisma.user.create({ data });
+    return prisma.user.create({ data, include: { role: true } });
   }
 
   update(id: string, data: Prisma.UserUpdateInput) {
-    return prisma.user.update({ where: { id }, data });
+    return prisma.user.update({ where: { id }, data, include: { role: true } });
   }
 
-  delete(id: string) {
-    return prisma.user.update({ where: { id }, data: { isActive: false } });
+  softDelete(id: string) {
+    return prisma.user.update({
+      where: { id },
+      data: { status: "INACTIVE", deletedAt: new Date() },
+    });
   }
 
   count(where?: Prisma.UserWhereInput) {

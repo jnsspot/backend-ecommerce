@@ -4,9 +4,9 @@ const JWT_SECRET = process.env.JWT_SECRET!;
 
 interface TokenPayload {
   userId: string;
+  tenantId: string;
   email: string;
   role: string;
-  sellerId?: string | null;
 }
 
 export function signToken(payload: TokenPayload): string {
