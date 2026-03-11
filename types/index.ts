@@ -5,10 +5,10 @@ declare module "express" {
   interface Request {
     user?: {
       id: string;
-      tenantId: string;
+      tenant_id: string;
       email: string;
-      firstName: string;
-      lastName: string;
+      first_name: string;
+      last_name: string;
       role: string;
       status: string;
     };

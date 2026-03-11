@@ -19,7 +19,7 @@ export async function authMiddleware(req: Request): Promise<void> {
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
+    where: { id: payload.user_id },
     include: { role: true },
   });
 
@@ -29,10 +29,10 @@ export async function authMiddleware(req: Request): Promise<void> {
 
   req.user = {
     id: user.id,
-    tenantId: user.tenantId,
+    tenant_id: user.tenant_id,
     email: user.email,
-    firstName: user.firstName,
-    lastName: user.lastName,
+    first_name: user.first_name,
+    last_name: user.last_name,
     role: user.role.name,
     status: user.status,
   };

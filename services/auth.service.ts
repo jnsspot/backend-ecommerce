@@ -21,7 +21,7 @@ export class AuthService {
     }
 
     // Validate tenant exists
-    const tenant = await prisma.tenant.findUnique({ where: { id: data.tenantId } });
+    const tenant = await prisma.tenant.findUnique({ where: { id: data.tenant_id } });
     if (!tenant) {
       throw new NotFoundError("Tenant not found");
     }
@@ -37,12 +37,12 @@ export class AuthService {
 
     // Create user
     const user = await userModel.create({
-      tenant: { connect: { id: data.tenantId } },
+      tenant: { connect: { id: data.tenant_id } },
       role: { connect: { id: customerRole.id } },
       email: data.email,
-      passwordHash: hashedPassword,
-      firstName: data.firstName,
-      lastName: data.lastName,
+      password_hash: hashedPassword,
+      first_name: data.first_name,
+      last_name: data.last_name,
     });
 
     // Generate verification token
@@ -57,15 +57,15 @@ export class AuthService {
 
     // Send verification email
     await emailService.sendEmailVerification(
-      { email: user.email, name: `${user.firstName} ${user.lastName}` },
+      { email: user.email, name: `${user.first_name} ${user.last_name}` },
       token
     );
 
     return {
       id: user.id,
       email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
+      first_name: user.first_name,
+      last_name: user.last_name,
       message: "Registration successful. Please verify your email.",
     };
   }
@@ -81,13 +81,13 @@ export class AuthService {
       throw new AuthError("Verification token has expired");
     }
 
-    // Update user isVerified
+    // Update user is_verified
     const user = await userModel.findByEmail(verificationToken.identifier);
     if (!user) {
       throw new NotFoundError("User not found");
     }
 
-    await userModel.update(user.id, { isVerified: true });
+    await userModel.update(user.id, { is_verified: true });
 
     // Delete token
     await verificationTokenModel.delete(
@@ -115,7 +115,7 @@ export class AuthService {
     });
 
     await emailService.sendPasswordReset(
-      { email: user.email, name: `${user.firstName} ${user.lastName}` },
+      { email: user.email, name: `${user.first_name} ${user.last_name}` },
       token
     );
 
@@ -139,7 +139,7 @@ export class AuthService {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-    await userModel.update(user.id, { passwordHash: hashedPassword });
+    await userModel.update(user.id, { password_hash: hashedPassword });
 
     // Delete token
     await verificationTokenModel.delete(
@@ -152,11 +152,11 @@ export class AuthService {
 
   async login(email: string, password: string) {
     const user = await userModel.findByEmail(email);
-    if (!user || !user.passwordHash) {
+    if (!user || !user.password_hash) {
       throw new AuthError("Invalid email or password");
     }
 
-    const isValid = await bcrypt.compare(password, user.passwordHash);
+    const isValid = await bcrypt.compare(password, user.password_hash);
     if (!isValid) {
       throw new AuthError("Invalid email or password");
     }
@@ -165,17 +165,17 @@ export class AuthService {
       throw new AuthError("Account is deactivated");
     }
 
-    if (!user.isVerified) {
+    if (!user.is_verified) {
       throw new AuthError("Please verify your email before logging in");
     }
 
     const accessToken = signToken({
-      userId: user.id,
-      tenantId: user.tenantId,
+      user_id: user.id,
+      tenant_id: user.tenant_id,
       email: user.email,
       role: user.role.name,
     });
-    const refreshToken = signRefreshToken({ userId: user.id });
+    const refreshToken = signRefreshToken({ user_id: user.id });
 
     return {
       accessToken,
@@ -183,16 +183,16 @@ export class AuthService {
       user: {
         id: user.id,
         email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        first_name: user.first_name,
+        last_name: user.last_name,
         role: user.role.name,
-        tenantId: user.tenantId,
+        tenant_id: user.tenant_id,
       },
     };
   }
 
   async refreshAccessToken(token: string) {
-    let payload: { userId: string };
+    let payload: { user_id: string };
     try {
       payload = verifyRefreshToken(token);
     } catch {
@@ -200,7 +200,7 @@ export class AuthService {
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
+      where: { id: payload.user_id },
       include: { role: true },
     });
 
@@ -209,8 +209,8 @@ export class AuthService {
     }
 
     const accessToken = signToken({
-      userId: user.id,
-      tenantId: user.tenantId,
+      user_id: user.id,
+      tenant_id: user.tenant_id,
       email: user.email,
       role: user.role.name,
     });

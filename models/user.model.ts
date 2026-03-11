@@ -25,7 +25,7 @@ export class UserModel {
   softDelete(id: string) {
     return prisma.user.update({
       where: { id },
-      data: { status: "INACTIVE", deletedAt: new Date() },
+      data: { status: "INACTIVE", deleted_at: new Date() },
     });
   }
 

@@ -34,7 +34,7 @@ async function main() {
     where: { slug: "demo-store" },
     update: {},
     create: {
-      storeName: "Demo Store",
+      store_name: "Demo Store",
       slug: "demo-store",
       status: "ACTIVE",
     },
@@ -46,12 +46,12 @@ async function main() {
     update: {},
     create: {
       email: "admin@example.com",
-      firstName: "Admin",
-      lastName: "User",
-      passwordHash: await bcrypt.hash("password123", 10),
-      tenantId: tenant.id,
-      roleId: adminRole.id,
-      isVerified: true,
+      first_name: "Admin",
+      last_name: "User",
+      password_hash: await bcrypt.hash("password123", 10),
+      tenant_id: tenant.id,
+      role_id: adminRole.id,
+      is_verified: true,
     },
   });
 
@@ -60,31 +60,31 @@ async function main() {
     update: {},
     create: {
       email: "seller@example.com",
-      firstName: "Test",
-      lastName: "Seller",
-      passwordHash: await bcrypt.hash("password123", 10),
-      tenantId: tenant.id,
-      roleId: sellerRole.id,
-      isVerified: true,
+      first_name: "Test",
+      last_name: "Seller",
+      password_hash: await bcrypt.hash("password123", 10),
+      tenant_id: tenant.id,
+      role_id: sellerRole.id,
+      is_verified: true,
     },
   });
 
   // ── Category ──
   const category = await prisma.category.upsert({
-    where: { tenantId_name: { tenantId: tenant.id, name: "Electronics" } },
+    where: { tenant_id_name: { tenant_id: tenant.id, name: "Electronics" } },
     update: {},
     create: {
-      tenantId: tenant.id,
+      tenant_id: tenant.id,
       name: "Electronics",
     },
   });
 
   // ── Brand ──
   const brand = await prisma.brand.upsert({
-    where: { tenantId_name: { tenantId: tenant.id, name: "Generic" } },
+    where: { tenant_id_name: { tenant_id: tenant.id, name: "Generic" } },
     update: {},
     create: {
-      tenantId: tenant.id,
+      tenant_id: tenant.id,
       name: "Generic",
       description: "Generic brand",
     },
@@ -93,9 +93,9 @@ async function main() {
   // ── Product ──
   const product = await prisma.product.create({
     data: {
-      tenantId: tenant.id,
-      categoryId: category.id,
-      brandId: brand.id,
+      tenant_id: tenant.id,
+      category_id: category.id,
+      brand_id: brand.id,
       name: "Sample Laptop",
       description: "A great laptop",
       price: 999.99,
@@ -106,39 +106,39 @@ async function main() {
   // ── Product Image ──
   await prisma.productImage.create({
     data: {
-      productId: product.id,
-      imageUrl: "https://via.placeholder.com/600",
-      isPrimary: true,
-      displayOrder: 0,
+      product_id: product.id,
+      image_url: "https://via.placeholder.com/600",
+      is_primary: true,
+      display_order: 0,
     },
   });
 
   // ── Inventory (no variant) ──
   await prisma.inventory.create({
     data: {
-      productId: product.id,
-      stockQuantity: 50,
-      reorderLevel: 5,
+      product_id: product.id,
+      stock_quantity: 50,
+      reorder_level: 5,
     },
   });
 
   // ── Shipping Method ──
   await prisma.shippingMethod.create({
     data: {
-      tenantId: tenant.id,
+      tenant_id: tenant.id,
       name: "Standard Shipping",
       description: "5-7 business days",
       price: 5.99,
-      isActive: true,
+      is_active: true,
     },
   });
 
   // ── Payment Method ──
   await prisma.paymentMethod.create({
     data: {
-      tenantId: tenant.id,
+      tenant_id: tenant.id,
       name: "PayPal",
-      isActive: true,
+      is_active: true,
     },
   });
 

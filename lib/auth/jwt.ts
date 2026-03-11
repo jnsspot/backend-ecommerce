@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken";
 const JWT_SECRET = process.env.JWT_SECRET!;
 
 interface TokenPayload {
-  userId: string;
-  tenantId: string;
+  user_id: string;
+  tenant_id: string;
   email: string;
   role: string;
 }
@@ -17,10 +17,10 @@ export function verifyToken(token: string): TokenPayload {
   return jwt.verify(token, JWT_SECRET) as TokenPayload;
 }
 
-export function signRefreshToken(payload: { userId: string }): string {
+export function signRefreshToken(payload: { user_id: string }): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
 }
 
-export function verifyRefreshToken(token: string): { userId: string } {
-  return jwt.verify(token, JWT_SECRET) as { userId: string };
+export function verifyRefreshToken(token: string): { user_id: string } {
+  return jwt.verify(token, JWT_SECRET) as { user_id: string };
 }
